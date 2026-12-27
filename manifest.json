@@ -1,22 +1,21 @@
 {
-"name": "CipherLink",
+"name": "CipherLink - Chat Crittografata E2EE",
 "short_name": "CipherLink",
-"description": "Web app per la criptazione e decriptazione di messaggi.",
-"start_url": "./index.html",
+"description": "Messaggistica segreta End-to-End con crittografia AES-256-GCM e chiavi di sessione usa e getta.",
+"start_url": "/",
 "display": "standalone",
-"orientation": "any",
-"background_color": "#0b1120",
-"theme_color": "#10b981",
-"lang": "it",
+"background_color": "#0B0F19",
+"theme_color": "#0B0F19",
+"orientation": "portrait-primary",
 "icons": [
 {
-"src": "icon-192.png",
+"src": "/icon-192.png",
 "sizes": "192x192",
 "type": "image/png",
 "purpose": "any maskable"
 },
 {
-"src": "icon-512.png",
+"src": "/icon-512.png",
 "sizes": "512x512",
 "type": "image/png",
 "purpose": "any maskable"
