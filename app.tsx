@@ -43,21 +43,31 @@ import {
 } from 'lucide-react';
 
 // --- INIZIALIZZAZIONE FIREBASE (COMPATIBILE CON VERCEL / VITE) ---
-function readViteEnv() {
-  try {
-    // Evaluate import.meta dynamically so esbuild targets <= es2015 do not emit [empty-import-meta]
-    const meta = new Function('try { return import.meta; } catch { return null; }')();
-    return (meta && meta.env) || {};
-  } catch {
-    return {};
-  }
-}
-
 function resolveFirebaseConfig() {
-  if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-    return JSON.parse(__firebase_config);
+  try {
+    if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+      return JSON.parse(__firebase_config);
+    }
+  } catch {
+    // Ignora eventuale JSON non valido in ambiente esterno
   }
-  const env = readViteEnv();
+
+  // Accesso statico obbligatorio per la sostituzione a build-time di Vite/Vercel
+  let env: Record<string, string | undefined> = {};
+  try {
+    env = {
+      VITE_FIREBASE_API_KEY: import.meta.env.VITE_FIREBASE_API_KEY,
+      VITE_FIREBASE_AUTH_DOMAIN: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+      VITE_FIREBASE_PROJECT_ID: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+      VITE_FIREBASE_STORAGE_BUCKET: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+      VITE_FIREBASE_MESSAGING_SENDER_ID: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+      VITE_FIREBASE_APP_ID: import.meta.env.VITE_FIREBASE_APP_ID,
+      VITE_APP_ID: import.meta.env.VITE_APP_ID
+    };
+  } catch {
+    env = {};
+  }
+
   const config = {
     apiKey: env.VITE_FIREBASE_API_KEY,
     authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
@@ -69,18 +79,22 @@ function resolveFirebaseConfig() {
   if (!config.apiKey || !config.projectId) {
     return null;
   }
-  return config;
+  return { config, appId: env.VITE_APP_ID };
 }
 
-const viteEnv = readViteEnv();
-const firebaseConfig = resolveFirebaseConfig();
+const resolvedFirebase = resolveFirebaseConfig();
+const firebaseConfig =
+  resolvedFirebase && 'config' in resolvedFirebase
+    ? resolvedFirebase.config
+    : resolvedFirebase;
 const app = firebaseConfig ? initializeApp(firebaseConfig) : null;
 const auth = app ? getAuth(app) : null;
 const db = app ? getFirestore(app) : null;
 const appId =
   typeof __app_id !== 'undefined'
     ? __app_id
-    : viteEnv.VITE_APP_ID || 'cipherlink-prod';
+    : (resolvedFirebase && 'appId' in resolvedFirebase && resolvedFirebase.appId) ||
+      'cipherlink-prod';
 
 // --- UTILITY CRITTOGRAFICHE REALI (WEB CRYPTO API: AES-256-GCM + PBKDF2) ---
 const encoder = new TextEncoder();
